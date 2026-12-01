@@ -48,7 +48,7 @@
     '<div class="fact"><dt>Recommended by</dt><dd>' + R.esc(G.full_name) + ' <span class="pill">' + R.esc(G.role) + '</span></dd></div></dl>' +
     '<a class="btn block" href="' + R.esc(P.booking_url) + '" target="_blank" rel="noopener">' + R.icon('ext') + 'Open booking page</a>' +
     '<p class="hint">Booking opens a partner site. Tidewander does not take payments.</p>' +
-    (P.is_hidden_gem ? '<div class="tip"><span class="eyebrow">Local tip</span><span>' + R.esc(G.full_name.split(' ')[0]) + ' adds hidden gems herself or himself and suggests visiting outside peak hours.</span></div>' : '');
+    (P.is_hidden_gem ? '<div class="tip"><span class="eyebrow">Local tip</span><span>' + (P.local_tip ? R.esc(P.local_tip) : R.esc(G.full_name.split(' ')[0]) + ' suggests visiting outside peak hours.') + '</span></div>' : '');
 
   var pins = R.placesIn(L.id).map(function (p) { var pos = R.POS[p.id]; return { id: p.id, x: pos[0], y: pos[1], color: p.id === P.id ? 'var(--day1)' : 'var(--accent-soft)', small: p.id !== P.id, active: p.id === P.id, label: p.name, aria: p.name }; });
   document.getElementById('mb').innerHTML = R.mapSVG(L.id, pins, [], 'Map of ' + L.name) + '<span class="mapnote">Schematic map</span>';

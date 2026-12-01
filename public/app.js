@@ -248,7 +248,14 @@
     mem[key] = value;
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
   }
-  const getState = () => load('rw_state_v1', null) || demoState();
+  const stateOk = (st) => st && st.trip && loc(st.trip.location_id) && st.items.every((it) => place(it.place_id));
+  function liveDefault() {
+    const best = LOCATIONS.slice().sort((a, b) => placesIn(b.id).length - placesIn(a.id).length)[0];
+    const d0 = new Date(); d0.setDate(d0.getDate() + 14); const d1 = new Date(d0); d1.setDate(d1.getDate() + 2);
+    const S = generateTrip({ title: best.name + ' in 3 days', location_id: best.id, start_date: iso(d0), end_date: iso(d1), budget: 900, interests: 'History, Food, Hidden gems', is_shared: false });
+    return S;
+  }
+  const getState = () => { const st = load('rw_state_v1', null); return LIVE ? (stateOk(st) ? st : liveDefault()) : (st || demoState()); };
   const setState = (s) => save('rw_state_v1', s);
   const getUser = () => load('rw_user_v1', null);
   const setUser = (u) => save('rw_user_v1', u);
@@ -257,11 +264,46 @@
     try { localStorage.removeItem('rw_state_v1'); localStorage.removeItem('rw_user_v1'); } catch (e) { /* ignore */ }
   }
 
+  /* ---------------- live data from the API (falls back to the demo data above) ---------------- */
+  let LIVE = false, OLDLOCS = [];
+  const LOCCLS = {};
+  const KNOWN = ['cairo', 'paris', 'sharm', 'istanbul', 'rome', 'santorini', 'dubai', 'marrakech'];
+  function apiGet(path) {
+    try { const x = new XMLHttpRequest(); x.open('GET', '/api' + path, false); x.send(); if (x.status === 200) return JSON.parse(x.responseText); } catch (e) { /* offline or opened as a file */ }
+    return null;
+  }
+  const hash = (str) => { let h = 7; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; };
+  (function loadLive() {
+    const d = apiGet('/destinations');
+    if (!d || !d.destinations || !d.destinations.length) return;
+    let places = [];
+    for (let off = 0; off < 1000; off += 100) {
+      const r = apiGet('/places?limit=100&offset=' + off);
+      if (!r) return;
+      places = places.concat(r.places);
+      if (r.places.length < 100) break;
+    }
+    LIVE = true; OLDLOCS = LOCATIONS.slice();
+    LOCATIONS.length = 0;
+    d.destinations.forEach((l) => {
+      LOCATIONS.push({ id: l.id, created_at: '', name: l.name, country: l.country, description: l.description || 'Places, restaurants and hidden gems picked by local guides.' });
+      const n = l.name.toLowerCase(), k = KNOWN.find((x) => n.indexOf(x) > -1) || KNOWN[hash(l.id) % KNOWN.length];
+      LOCCLS[l.id] = 'loc-' + k;
+    });
+    PLACES.length = 0;
+    places.forEach((p) => {
+      if (p.guide_id && !USERS.some((u) => u.id === p.guide_id)) USERS.push({ id: p.guide_id, created_at: '', full_name: p.guide_name || 'Local guide', email: '', role: 'tour guide' });
+      PLACES.push({ id: p.id, created_at: '', location_id: p.location_id, guide_id: p.guide_id, name: p.name,
+        category: ['attraction', 'restaurant', 'hotel', 'entertainment'].indexOf(p.category) > -1 ? p.category : 'attraction',
+        address: p.address || '', description: p.description || '', local_tip: p.local_tip || '', booking_url: p.booking_url || '#', is_hidden_gem: !!p.is_hidden_gem });
+    });
+  })();
+
   /* ---------------- helpers ---------------- */
   const byId = (list, id) => list.find((x) => x.id === id);
   const loc = (id) => byId(LOCATIONS, id);
   const place = (id) => byId(PLACES, id);
-  const user = (id) => byId(USERS, id);
+  const user = (id) => byId(USERS, id) || { id: id, full_name: 'Local guide', email: '', role: 'tour guide' };
   const placesIn = (locId) => PLACES.filter((p) => p.location_id === locId);
 
   function esc(s) {
@@ -306,7 +348,7 @@
     const inner = p.charAt(0) === '<' ? p : '<path d="' + p + '"/>';
     return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + inner + '</svg>';
   }
-  const locClass = (id) => 'loc-' + String(id).replace('loc-', '');
+  const locClass = (id) => LOCCLS[id] || 'loc-' + String(id).replace('loc-', '');
   function tile(p, extra) {
     return '<div class="tile ' + locClass(p.location_id) + (extra ? ' ' + extra : '') + '" aria-hidden="true">' +
       icon(p.is_hidden_gem ? 'gem' : CATS[p.category].icon) + '</div>';
@@ -435,7 +477,7 @@
       'loc-dubai': sea('M-40,-40 L140,-40 L140,12 C104,22 82,6 52,14 S12,20 -2,12 L-40,16Z'),
       'loc-marrakech': '<path class="m-road" style="stroke-width:1.1" d="M8,50 A42,36 0 1 1 92,50 A42,36 0 1 1 8,50"/>'
     };
-    return '<rect width="100" height="100" class="m-land"/><path class="m-road" d="M-40,15 L140,45 M-40,88 L140,52 M28,-40 L42,140"/>' + (W[id] || '');
+    return '<rect width="100" height="100" class="m-land"/><path class="m-road" d="M-40,15 L140,45 M-40,88 L140,52 M28,-40 L42,140"/>' + (W[id] || W[LOCCLS[id]] || '');
   }
   function mapSVG(locId, pins, routes, label) {
     let s = '<svg class="map" viewBox="0 0 100 100" role="group" aria-label="' + esc(label || 'Schematic map') + '">' + mapBase(locId);
@@ -527,6 +569,17 @@
     { loc: 'loc-santorini', title: 'Caldera sunsets and beaches', guide: 'u-eleni', days: 3, tags: 'Nature, Food', text: '3 days in Santorini for beaches, nature and food, $1,300' },
     { loc: 'loc-sharm', title: 'Reef and stars in Sinai', guide: 'u-karim', days: 4, tags: 'Nature, Nightlife', text: '4 days in Sharm for reef, nature and a desert dinner, $1,200' }
   ];
+
+  if (LIVE) {
+    PLACES.forEach((p) => { if (!POS[p.id]) { const h = hash(p.id); POS[p.id] = [14 + (h % 72), 14 + ((h >> 8) % 72)]; } });
+    const mapped = [];
+    IDEAS.forEach((i) => {
+      const old = OLDLOCS.find((o) => o.id === i.loc), nm = old ? old.name.toLowerCase() : '';
+      const hit = LOCATIONS.slice().sort((a, b) => placesIn(b.id).length - placesIn(a.id).length).find((l) => l.name.toLowerCase().indexOf(nm) > -1);
+      if (hit && placesIn(hit.id).length) mapped.push(Object.assign({}, i, { loc: hit.id }));
+    });
+    IDEAS.length = 0; mapped.forEach((m) => IDEAS.push(m));
+  }
 
   function placeCard(p, interests) {
     const g = user(p.guide_id), m = matches(p, interests);
