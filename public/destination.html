@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>Destination Details · Tidewander</title>
+<title>Destination Details · Savoir Voyage</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="styles.css">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 </head>
@@ -30,7 +31,7 @@
   var R = window.RW, L = R.currentLocation(), S = R.getState(), view = 'list', sel = null;
   var defs = [['all', 'All'], ['attraction', 'Things to do'], ['restaurant', 'Eats'], ['hotel', 'Stays'], ['entertainment', 'Shows'], ['gem', 'Hidden gems']];
   var filter = R.load('rw_filter', 'all'); if (!defs.some(function (d) { return d[0] === filter; })) filter = 'all';
-  document.title = L.name + ' · Tidewander';
+  document.title = L.name + ' · Savoir Voyage';
   document.getElementById('crumb').textContent = L.name;
   var all = R.placesIn(L.id), gems = all.filter(function (p) { return p.is_hidden_gem; }).length;
   document.getElementById('hero').innerHTML =

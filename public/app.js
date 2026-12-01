@@ -1,4 +1,4 @@
-/* Tidewander shared script: placeholder data (mirrors the ERD), tiny state store, nav bar, helpers.
+/* Savoir Voyage shared script: placeholder data (mirrors the ERD), tiny state store, nav bar, helpers.
    No database and no real login. State lives in localStorage when available. */
 (function () {
   'use strict';
@@ -430,7 +430,7 @@
     const me = u ? '<a class="me" href="login.html" aria-label="Account"><b>' + esc(u.full_name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()) + '</b><span>' + esc(u.full_name) + '</span></a>' : '';
     host.innerHTML =
       '<header class="app-header"><div class="bar">' +
-      '<a class="brand" href="index.html"><span class="mark">' + icon('compass') + '</span>Tidewander</a><span class="spacer"></span>' +
+      '<a class="brand" href="index.html"><img class="markimg" src="favicon.png" alt="">Savoir Voyage</a><span class="spacer"></span>' +
       '<nav class="nav" aria-label="Main">' + links + '</nav>' + me + '</div></header>';
   }
 

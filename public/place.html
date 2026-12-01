@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>Place Details · Tidewander</title>
+<title>Place Details · Savoir Voyage</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="styles.css">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 </head>
@@ -35,7 +36,7 @@
 <script>
 (function () {
   var R = window.RW, P = R.currentPlace(), L = R.loc(P.location_id), G = R.user(P.guide_id), S = R.getState(), t = S.trip, tl = R.loc(t.location_id);
-  document.title = P.name + ' · Tidewander';
+  document.title = P.name + ' · Savoir Voyage';
   window.addEventListener('hashchange', function () { location.reload(); });
   document.getElementById('crumbs').innerHTML = '<a href="index.html">Explore</a><span>/</span><a href="destination.html#' + L.id + '">' + R.esc(L.name) + '</a><span>/</span><span>' + R.esc(P.name) + '</span>';
   var m = t.location_id === L.id ? R.matches(P, t.interests) : [];
@@ -47,7 +48,7 @@
     '<div class="fact"><dt>Destination</dt><dd><a href="destination.html#' + L.id + '">' + R.esc(L.name) + ', ' + R.esc(L.country) + '</a></dd></div>' +
     '<div class="fact"><dt>Recommended by</dt><dd>' + R.esc(G.full_name) + ' <span class="pill">' + R.esc(G.role) + '</span></dd></div></dl>' +
     '<a class="btn block" href="' + R.esc(P.booking_url) + '" target="_blank" rel="noopener">' + R.icon('ext') + 'Open booking page</a>' +
-    '<p class="hint">Booking opens a partner site. Tidewander does not take payments.</p>' +
+    '<p class="hint">Booking opens a partner site. Savoir Voyage does not take payments.</p>' +
     (P.is_hidden_gem ? '<div class="tip"><span class="eyebrow">Local tip</span><span>' + (P.local_tip ? R.esc(P.local_tip) : R.esc(G.full_name.split(' ')[0]) + ' suggests visiting outside peak hours.') + '</span></div>' : '');
 
   var pins = R.placesIn(L.id).map(function (p) { var pos = R.POS[p.id]; return { id: p.id, x: pos[0], y: pos[1], color: p.id === P.id ? 'var(--day1)' : 'var(--accent-soft)', small: p.id !== P.id, active: p.id === P.id, label: p.name, aria: p.name }; });

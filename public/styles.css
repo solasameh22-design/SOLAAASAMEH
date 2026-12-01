@@ -1,4 +1,4 @@
-/* Tidewander shared styles.
+/* Savoir Voyage shared styles.
    Layout concept: phone-first app shell. Sticky brand header, bottom tab bar on phones
    that moves into the header from 780px up, content in one column that grows to a grid. */
 
@@ -379,3 +379,7 @@ dl.summary { margin: 0; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .dayrow { display: grid; gap: 4px; font-size: .88rem; }
 .dayrow b { font-family: var(--font-display); }
+
+/* brand logo */
+.markimg { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; margin-right: 8px; vertical-align: middle; }
+.logo-card { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; border-radius: 24px; }
