@@ -3,6 +3,7 @@ import { query } from '../db.js';
 import { HttpError } from '../lib/errors.js';
 import { checkPassword, hashPassword } from '../lib/password.js';
 import { COOKIE_NAME, cookieOptions, signToken } from '../lib/token.js';
+import { clear, clientIp, hit } from '../lib/rateLimit.js';
 import { requireAuth } from '../middleware/auth.js';
 import { loginSchema, signupSchema } from '../schemas/auth.js';
 import type { Role } from '../lib/roles.js';
@@ -16,6 +17,7 @@ type UserRow = { id: string; full_name: string; email: string; role: Role; creat
 
 // POST /api/auth/register
 authRouter.post('/register', async (req, res) => {
+  hit(`register:${clientIp(req)}`, 10, 60 * 60 * 1000); // 10 sign-ups per hour per address
   const data = signupSchema.parse(req.body);
   const hash = await hashPassword(data.password);
   try {
@@ -39,7 +41,11 @@ authRouter.post('/register', async (req, res) => {
 
 // POST /api/auth/login
 authRouter.post('/login', async (req, res) => {
+  const ip = clientIp(req);
+  hit(`login-ip:${ip}`, 30, 15 * 60 * 1000); // 30 tries per 15 minutes per address
   const data = loginSchema.parse(req.body);
+  const emailKey = `login-email:${data.email}`;
+  hit(emailKey, 8, 15 * 60 * 1000); // 8 tries per 15 minutes per email
   const { rows } = await query<UserRow & { password_hash: string | null }>(
     `SELECT ${PUBLIC_USER}, password_hash FROM users WHERE lower(email) = $1`,
     [data.email],
@@ -49,6 +55,7 @@ authRouter.post('/login', async (req, res) => {
   // Same message for "no such email" and "wrong password", so nobody can find out which emails exist.
   if (!found || !ok) throw new HttpError(401, 'Email or password is not correct.');
 
+  clear(emailKey); // a correct login resets the counter for this email
   const { password_hash: _drop, ...user } = found;
   res.cookie(COOKIE_NAME, await signToken({ id: user.id, role: user.role }), cookieOptions);
   res.json({ user });

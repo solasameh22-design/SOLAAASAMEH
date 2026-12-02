@@ -383,3 +383,8 @@ dl.summary { margin: 0; }
 /* brand logo */
 .markimg { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; margin-right: 8px; vertical-align: middle; }
 .logo-card { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; border-radius: 24px; }
+
+/* Hidden elements stay hidden even when a class sets display (needed outside the preview wrapper) */
+[hidden] { display: none !important; }
+.check { display: flex; gap: 10px; align-items: center; font-size: .9rem; color: var(--muted); cursor: pointer; }
+.check input { width: 20px; height: 20px; min-height: 0; padding: 0; flex: none; margin: 0; accent-color: var(--accent); }

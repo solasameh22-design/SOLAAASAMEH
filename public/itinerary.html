@@ -22,8 +22,8 @@
       <section class="stack" id="days" aria-label="Itinerary"></section>
       <section class="stack" aria-labelledby="sgh"><div class="row between"><h2 id="sgh">Places to visit</h2><span class="muted small" id="sgn"></span></div><div class="stack" id="sug"></div></section>
       <section class="stack" aria-labelledby="bkh"><h2 id="bkh">Booking links</h2><div class="stack" id="bk"></div></section>
-      <div class="panel sharebox" id="share"></div>
-      <div class="row"><a class="btn ghost" id="more" href="destination.html">Find more places</a><button class="btn ghost" id="reset" type="button">Reset demo data</button></div>
+      <div class="panel sharebox" id="share" hidden></div>
+      <div class="row"><a class="btn ghost" id="more" href="destination.html">Find more places</a><button class="btn ghost" id="reset" type="button" hidden>Reset demo data</button></div>
     </div>
     <aside class="mapcol"><div class="mapbox" id="mb"></div><div class="legend" id="lg"></div><p class="hint" id="mapnote"></p></aside>
   </div>
@@ -56,9 +56,9 @@
   }
 
   function paintMap() {
-    document.getElementById('mb').innerHTML = R.tripMap(S, { day: dayF, active: active }) + '<span class="mapnote">Schematic map. Tap a pin to find the stop.</span>';
+    document.getElementById('mb').innerHTML = R.tripMap(S, { day: dayF, active: active }) + '<span class="mapnote">Illustrative map, not to scale. Tap a pin to find the stop.</span>';
     document.getElementById('lg').innerHTML = keys().map(function (k, i) { return (!dayF || dayF === k) ? '<span><i class="dot" style="background:' + R.dayColor(i) + '"></i>Day ' + (i + 1) + '</span>' : ''; }).join('');
-    document.getElementById('mapnote').textContent = 'Distances between stops are estimates for the prototype.';
+    document.getElementById('mapnote').textContent = 'Map and distances are illustrative, not exact.';
   }
 
   function dayBlock(key, i, list) {
@@ -77,10 +77,10 @@
       '<button class="iconbtn" data-act="up" aria-label="Move up"' + (idx === 0 ? ' disabled' : '') + '>' + R.icon('up') + '</button>' +
       '<button class="iconbtn" data-act="down" aria-label="Move down"' + (idx === len - 1 ? ' disabled' : '') + '>' + R.icon('down') + '</button>' +
       '<button class="iconbtn" data-act="edit" aria-label="Edit time and notes">' + R.icon('edit') + '</button>' +
-      '<a class="iconbtn" href="' + R.esc(p.booking_url) + '" target="_blank" rel="noopener" aria-label="Open booking page for ' + R.esc(p.name) + '">' + R.icon('ext') + '</a>' +
+      (p.booking_url ? '<a class="iconbtn" href="' + R.esc(p.booking_url) + '" target="_blank" rel="noopener" aria-label="Open booking page for ' + R.esc(p.name) + '">' + R.icon('ext') + '</a>' : '') +
       '<button class="iconbtn danger" data-act="del" aria-label="Remove from trip">' + R.icon('trash') + '</button></div></div>' +
-      (editing ? '<form class="editor" style="grid-column:1/-1" data-edit="' + it.id + '"><div class="field"><label for="pa-' + it.id + '">Planned at</label><span class="col">trip_items.planned_at · timestamptz</span><input id="pa-' + it.id + '" type="datetime-local" value="' + it.planned_at + '" required></div>' +
-        '<div class="field"><label for="nt-' + it.id + '">Notes</label><span class="col">trip_items.notes · text</span><textarea id="nt-' + it.id + '">' + R.esc(it.notes) + '</textarea></div>' +
+      (editing ? '<form class="editor" style="grid-column:1/-1" data-edit="' + it.id + '"><div class="field"><label for="pa-' + it.id + '">Planned at</label><input id="pa-' + it.id + '" type="datetime-local" value="' + it.planned_at + '" required></div>' +
+        '<div class="field"><label for="nt-' + it.id + '">Notes</label><textarea id="nt-' + it.id + '">' + R.esc(it.notes) + '</textarea></div>' +
         '<div class="row"><button class="btn sm" type="submit">Save</button><button class="btn sm ghost" type="button" data-act="cancel">Cancel</button></div></form>' : '') +
       '</article>';
   }
@@ -99,7 +99,7 @@
     document.getElementById('bk').innerHTML = sorted().sort(function (a, b) { return a.planned_at < b.planned_at ? -1 : 1; }).map(function (it) {
       var p = R.place(it.place_id);
       return '<div class="sug"><div style="min-width:0"><b>' + R.esc(p.name) + '</b><div class="muted small">' + R.fmtDay(dayOf(it)) + ' · ' + R.fmtTime(it.planned_at) + ' · ' + R.esc(R.CATS[p.category].label) + '</div></div>' +
-        '<a class="btn sm ghost" href="' + R.esc(p.booking_url) + '" target="_blank" rel="noopener">' + R.icon('ext') + 'Book</a></div>';
+        (p.booking_url ? '<a class="btn sm ghost" href="' + R.esc(p.booking_url) + '" target="_blank" rel="noopener">' + R.icon('ext') + 'Book</a>' : '') + '</div>';
     }).join('') || '<div class="empty">Add places to see their booking links.</div>';
   }
 

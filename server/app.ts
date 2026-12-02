@@ -20,6 +20,12 @@ app.use((req, _res, next) => {
   next();
 });
 
+// Private data must never be cached by the browser or a proxy.
+app.use(['/api/auth', '/api/trips'], (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 app.use('/api/auth', authRouter);
 app.use('/api/destinations', locationsRouter);

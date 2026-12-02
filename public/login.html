@@ -23,17 +23,20 @@
   <section id="out" class="stack">
     <div class="seg" role="tablist" aria-label="Account"><button type="button" role="tab" id="t-in" aria-selected="true">Log in</button><button type="button" role="tab" id="t-up" aria-selected="false">Sign up</button></div>
     <form id="fin" novalidate>
-      <div class="field"><label for="in-email">Email</label><span class="col">users.email · text</span><input id="in-email" type="email" autocomplete="email" placeholder="nour.adel@example.com"><span class="err" id="e-in-email"></span></div>
-      <div class="field"><label for="in-pw">Password</label><span class="col">stored only as a bcrypt hash</span><input id="in-pw" type="password" autocomplete="current-password" placeholder="Your password"><span class="err" id="e-in-pw"></span></div>
-      <button class="btn block" type="submit">Log in</button>
+      <div class="field"><label for="in-email">Email</label><input id="in-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" inputmode="email" placeholder="you@example.com"><span class="err" id="e-in-email"></span></div>
+      <div class="field"><label for="in-pw">Password</label><input id="in-pw" type="password" autocomplete="current-password" placeholder="Your password"><span class="err" id="e-in-pw"></span></div>
+      <label class="check"><input type="checkbox" data-show="in-pw"> Show password</label>
+      <span class="err" id="e-in-form" role="alert"></span>
+      <button class="btn block" type="submit" id="b-in">Log in</button>
     </form>
     <form id="fup" hidden novalidate>
-      <div class="field"><label for="full_name">Full name</label><span class="col">users.full_name · text</span><input id="full_name" type="text" autocomplete="name" placeholder="Nour Adel"><span class="err" id="e-name"></span></div>
-      <div class="field"><label for="email">Email</label><span class="col">users.email · text</span><input id="email" type="email" autocomplete="email" placeholder="you@example.com"><span class="err" id="e-email"></span></div>
-      <div class="field"><label for="role">I am a</label><span class="col">users.role · text</span><select id="role"></select></div>
-      <div class="field"><label for="pw">Password</label><span class="col">stored only as a bcrypt hash</span><input id="pw" type="password" autocomplete="new-password" placeholder="At least 8 characters"><span class="err" id="e-pw"></span></div>
-      <p class="hint">id and created_at are created automatically.</p>
-      <button class="btn block" type="submit">Create account</button>
+      <div class="field"><label for="full_name">Full name</label><input id="full_name" type="text" autocomplete="name" maxlength="100" placeholder="Your full name"><span class="err" id="e-name"></span></div>
+      <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" inputmode="email" placeholder="you@example.com"><span class="err" id="e-email"></span></div>
+      <div class="field"><label for="role">I am a</label><select id="role"></select></div>
+      <div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="new-password" placeholder="At least 8 characters"><span class="hint">Use 8 or more characters.</span><span class="err" id="e-pw"></span></div>
+      <label class="check"><input type="checkbox" data-show="pw"> Show password</label>
+      <span class="err" id="e-up-form" role="alert"></span>
+      <button class="btn block" type="submit" id="b-up">Create account</button>
     </form>
   </section>
   <section id="inn" class="stack" hidden>
@@ -56,7 +59,7 @@
     document.getElementById('out').hidden = !!u; document.getElementById('inn').hidden = !u;
     document.getElementById('h').textContent = u ? 'Hi, ' + u.full_name.split(' ')[0] : 'Save your trips';
     if (u) document.getElementById('me').innerHTML =
-      '<div class="fact"><dt>Name</dt><dd>' + R.esc(u.full_name) + '</dd></div><div class="fact"><dt>Email</dt><dd>' + R.esc(u.email) + '</dd></div><div class="fact"><dt>Role</dt><dd>' + R.esc(u.role) + '</dd></div>';
+      '<div class="fact"><dt>Name</dt><dd>' + R.esc(u.full_name) + '</dd></div><div class="fact"><dt>Email</dt><dd>' + R.esc(u.email) + '</dd></div><div class="fact"><dt>Role</dt><dd>' + R.esc(String(u.role).replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); })) + '</dd></div>';
     R.renderChrome();
   }
   function finish(u, msg) { R.setUser(u); show(); R.toast(msg); }
@@ -65,33 +68,49 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; }); })
       .catch(function () { return { ok: false, data: { error: 'Cannot reach the server. Check your connection and try again.' } }; });
   }
+  function busy(btn, on, label) { btn.disabled = on; btn.textContent = on ? label : btn.dataset.label; }
+  ['b-in', 'b-up'].forEach(function (id) { var b = document.getElementById(id); b.dataset.label = b.textContent; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-show]'), function (c) {
+    c.addEventListener('change', function () { document.getElementById(c.dataset.show).type = c.checked ? 'text' : 'password'; });
+  });
   fin.addEventListener('submit', function (e) {
     e.preventDefault();
+    var btn = document.getElementById('b-in'); if (btn.disabled) return;
     var em = document.getElementById('in-email').value.trim(), pw = document.getElementById('in-pw').value, ok = true;
+    document.getElementById('e-in-form').textContent = '';
     document.getElementById('e-in-email').textContent = valid(em) ? '' : 'Enter a valid email address.';
     if (!valid(em)) ok = false;
     document.getElementById('e-in-pw').textContent = pw ? '' : 'Enter your password.';
     if (!pw) ok = false;
     if (!ok) return;
+    busy(btn, true, 'Logging in...');
     call('login', { email: em, password: pw }).then(function (r) {
-      if (r.ok) finish(r.data.user, 'Logged in');
-      else document.getElementById('e-in-pw').textContent = r.data.error || 'Could not log in.';
+      busy(btn, false);
+      if (r.ok) { document.getElementById('in-pw').value = ''; finish(r.data.user, 'Logged in'); }
+      else document.getElementById('e-in-form').textContent = r.data.error || 'Could not log in. Please try again.';
     });
   });
   fup.addEventListener('submit', function (e) {
     e.preventDefault();
+    var btn = document.getElementById('b-up'); if (btn.disabled) return;
     var n = document.getElementById('full_name').value.trim(), em = document.getElementById('email').value.trim(), pw = document.getElementById('pw').value, ok = true;
     function err(id, m) { document.getElementById(id).textContent = m; if (m) ok = false; }
-    err('e-name', n.length >= 2 ? '' : 'Enter your name.'); err('e-email', valid(em) ? '' : 'Enter a valid email address.'); err('e-pw', pw.length >= 8 ? '' : 'Use at least 8 characters.');
+    document.getElementById('e-up-form').textContent = '';
+    err('e-name', n.length >= 2 ? '' : 'Enter your name.'); err('e-email', valid(em) ? '' : 'Enter a valid email address.');
+    err('e-pw', pw.length < 8 ? 'Use at least 8 characters.' : (new TextEncoder().encode(pw).length > 72 ? 'Use at most 72 characters.' : ''));
     if (!ok) return;
+    busy(btn, true, 'Creating account...');
     call('register', { full_name: n, email: em, password: pw, role: document.getElementById('role').value }).then(function (r) {
-      if (r.ok) return finish(r.data.user, 'Account created');
+      busy(btn, false);
+      if (r.ok) { document.getElementById('pw').value = ''; return finish(r.data.user, 'Account created'); }
       var f = r.data.fields || {};
-      err('e-name', f.full_name || ''); err('e-email', f.email || ''); err('e-pw', f.password || (f.full_name || f.email ? '' : (r.data.error || 'Could not create the account.')));
+      err('e-name', f.full_name || ''); err('e-email', f.email || ''); err('e-pw', f.password || '');
+      if (!f.full_name && !f.email && !f.password) document.getElementById('e-up-form').textContent = r.data.error || 'Could not create the account. Please try again.';
     });
   });
-  document.getElementById('signout').addEventListener('click', function () { fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(function () {}); R.setUser(null); try { localStorage.removeItem('rw_user_v1'); } catch (e) {} show(); R.toast('Signed out'); });
+  document.getElementById('signout').addEventListener('click', function () { R.signOut().then(function () { show(); R.toast('Signed out'); }); });
   show();
+  R.syncSession().then(show);
 })();
 </script>
 </body>

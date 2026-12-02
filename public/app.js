@@ -295,7 +295,7 @@
       if (p.guide_id && !USERS.some((u) => u.id === p.guide_id)) USERS.push({ id: p.guide_id, created_at: '', full_name: p.guide_name || 'Local guide', email: '', role: 'tour guide' });
       PLACES.push({ id: p.id, created_at: '', location_id: p.location_id, guide_id: p.guide_id, name: p.name,
         category: ['attraction', 'restaurant', 'hotel', 'entertainment'].indexOf(p.category) > -1 ? p.category : 'attraction',
-        address: p.address || '', description: p.description || '', local_tip: p.local_tip || '', booking_url: p.booking_url || '#', is_hidden_gem: !!p.is_hidden_gem });
+        address: p.address || '', description: p.description || '', local_tip: p.local_tip || '', booking_url: p.booking_url || '', is_hidden_gem: !!p.is_hidden_gem });
     });
   })();
 
@@ -591,10 +591,27 @@
       '<div class="foot"><span class="by">Guide: ' + esc(g.full_name) + '</span><button class="btn sm" type="button" data-add="' + p.id + '">' + icon('plus') + 'Add</button></div></article>';
   }
 
-  window.RW = { USERS, ROLES, LOCATIONS, PLACES, CATS, INTERESTS, PROMPTS, IDEAS, POS, getState, setState, getUser, setUser, resetAll, load, save,
+  /* ---------------- session: the cookie is the truth, localStorage only remembers the name ---------------- */
+  function syncSession() {
+    if (!getUser() || !LIVE) return Promise.resolve();
+    return fetch('/api/auth/me', { credentials: 'same-origin' }).then(function (r) {
+      if (r.status === 401) { setUser(null); renderChrome(); return; }
+      if (r.ok) return r.json().then(function (d) { setUser(d.user); renderChrome(); });
+    }).catch(function () { /* offline: keep what we have */ });
+  }
+  function signOut() {
+    return fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(function () {}).then(function () {
+      setUser(null); try { localStorage.removeItem('rw_user_v1'); } catch (e) { /* ignore */ }
+      renderChrome();
+  syncSession();
+    });
+  }
+
+  window.RW = { syncSession, signOut, USERS, ROLES, LOCATIONS, PLACES, CATS, INTERESTS, PROMPTS, IDEAS, POS, getState, setState, getUser, setUser, resetAll, load, save,
     loc, place, user, placesIn, esc, icon, tile, placeRow, placeCard, currentLocation, currentPlace, hashParam,
     fmtDay, fmtRange, fmtTime, nightsDays, money, parseDate, iso, generateTrip, toast, renderChrome, locClass,
     dayColor, mapSVG, tripMap, hop, matches, addToTrip, parsePrompt };
 
   renderChrome();
+  syncSession();
 })();

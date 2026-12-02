@@ -54,7 +54,7 @@
     } else {
       if (!sel || !list.some(function (p) { return p.id === sel; })) sel = list[0].id;
       var pins = list.map(function (p, i) { var pos = R.POS[p.id]; return { id: p.id, x: pos[0], y: pos[1], n: i + 1, color: p.is_hidden_gem ? 'var(--day2)' : 'var(--day1)', label: p.name, aria: p.name, active: p.id === sel }; });
-      body.innerHTML = '<div class="plan"><div class="mapcol"><div class="mapbox" id="mb">' + R.mapSVG(L.id, pins, [], 'Map of ' + L.name) + '<span class="mapnote">Schematic map</span></div>' +
+      body.innerHTML = '<div class="plan"><div class="mapcol"><div class="mapbox" id="mb">' + R.mapSVG(L.id, pins, [], 'Map of ' + L.name) + '<span class="mapnote">Illustrative map, not to scale</span></div>' +
         '<div class="legend"><span><i class="dot" style="background:var(--day1)"></i>Place</span><span><i class="dot" style="background:var(--day2)"></i>Hidden gem</span></div></div>' +
         '<div class="stack" id="selcard">' + R.placeCard(R.place(sel), S.trip.location_id === L.id ? S.trip.interests : '') + '</div></div>';
     }
